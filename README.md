@@ -10,7 +10,7 @@
 > **От автора (by darenN):**  
 > *Данные действия протестированы лично мной, обходы искал с июня 2026 года, данные обходы не нашел в свободных источниках, все решения и победы достиг с помощью бесплатных подписок на ИИ.*
 
-`vpn` • `vps-bypass` • `reverse-proxy` • `reverse-tunnel` • `tunneling` • `vless-reality` • `hysteria2` • `xray-core` • `3x-ui` • `cloudflare-workers` • `zrok2` • `tailscale-funnel` • `playit-gg` • `anycast` • `обход-блокировок` • `бесплатный-vpn` • `туннелирование` • `обратный-прокси`
+`vpn` • `vps-bypass` • `reverse-proxy` • `reverse-tunnel` • `tunneling` • `vless-reality` • `hysteria2` • `xray-core` • `3x-ui` • `cloudflare-workers` • `tailscale-funnel` • `playit-gg` • `anycast` • `обход-блокировок` • `бесплатный-vpn` • `туннелирование` • `обратный-прокси`
 
 ---
 
@@ -18,12 +18,12 @@
 
 Если вы искали решение по любому из этих запросов — этот репозиторий полностью решает вашу проблему:
 
-- **"Заблокировали IP адрес VPS сервера что делать"** — автоматический переход на Anycast CDN / релеи (Cloudflare / Zrok / Tailscale / Playit).
+- **"Заблокировали IP адрес VPS сервера что делать"** — автоматический переход на Anycast CDN / релеи (Cloudflare / Tailscale / Playit).
 - **"Перестал работать Reality / VLESS / Shadowsocks"** — обход сетевых фильтров через WebSocket и обратные туннели.
-- **"Провайдер заблокировал VPS / подсеть хостинга"** — маскировка за дата-центрами Amazon AWS, Cloudflare и Tailscale.
+- **"Провайдер заблокировал VPS / подсеть хостинга"** — маскировка за дата-центрами Cloudflare и Tailscale.
 - **"Как сделать свой бесплатный VPN без бана"** — пошаговый подъем с нуля за 15 минут.
 - **"Провайдер глушит UDP / WireGuard / OpenVPN"** — протокол Hysteria 2 через Playit.gg пробивает любые ограничения.
-- **"Бесплатный reverse proxy туннель"** — Zrok v2, Cloudflare Workers, Tailscale Funnel.
+- **"Бесплатный reverse proxy туннель"** — Cloudflare Workers, Tailscale Funnel.
 - **"Не работает Ютуб / Дискорд / Инстаграм на своем сервере"** — готовые профили для NekoBox и Hiddify.
 
 ---
@@ -32,18 +32,18 @@
 <summary><b>Показать полный список ключевых поисковых тегов (SEO Keywords)</b></summary>
 
 ### Поисковые запросы на русском:
-`vpn`, `впн`, `бесплатный vpn`, `свой vpn`, `обход блокировок`, `обход блокировки vps`, `заблокировали vps`, `бан ip vps`, `блокировка ютуб`, `обход блокировки discord`, `дискорд vpn`, `youtube vpn`, `не работает vless`, `reality заблокировали`, `как обойти блокировку vps`, `туннель для vpn`, `обратный прокси`, `бесплатный прокси`, `cloudflare vless worker`, `zrok vpn`, `playit vpn`, `tailscale funnel vpn`, `hysteria 2 настройка`, `3x ui настройка`, `nekobox настройка`, `hiddify настройка`, `прокси для россии`, `любой провайдер`
+`vpn`, `впн`, `бесплатный vpn`, `свой vpn`, `обход блокировок`, `обход блокировки vps`, `заблокировали vps`, `бан ip vps`, `блокировка ютуб`, `обход блокировки discord`, `дискорд vpn`, `youtube vpn`, `не работает vless`, `reality заблокировали`, `как обойти блокировку vps`, `туннель для vpn`, `обратный прокси`, `бесплатный прокси`, `cloudflare vless worker`, `playit vpn`, `tailscale funnel vpn`, `hysteria 2 настройка`, `3x ui настройка`, `nekobox настройка`, `hiddify настройка`, `прокси для россии`, `любой провайдер`
 
 ### International / Global English Search Queries:
-`free-vpn`, `vps-ban-bypass`, `unblock-vps`, `free-reverse-proxy`, `free-tunnel`, `vless`, `vless-reality`, `hysteria2`, `xray`, `xray-core`, `3x-ui`, `sing-box`, `nekobox`, `hiddify`, `cloudflare-worker-vless`, `zrok-tunnel`, `tailscale-funnel-proxy`, `playit-gg-tunnel`, `udp-tunneling`, `quic-proxy`, `shadowsocks-blocked`, `isp-blocking`, `dpi-bypass`
+`free-vpn`, `vps-ban-bypass`, `unblock-vps`, `free-reverse-proxy`, `free-tunnel`, `vless`, `vless-reality`, `hysteria2`, `xray`, `xray-core`, `3x-ui`, `sing-box`, `nekobox`, `hiddify`, `cloudflare-worker-vless`, `tailscale-funnel-proxy`, `playit-gg-tunnel`, `udp-tunneling`, `quic-proxy`, `shadowsocks-blocked`, `isp-blocking`, `dpi-bypass`
 
 </details>
 
 ---
 
-## 🚀 Архитектура: 5 Эшелонов Доступа (без конфликтов портов)
+## 🚀 Архитектура: 4 Эшелона Доступа (без конфликтов портов)
 
-Система объединяет 5 независимых уровней доставки трафика с **разделёнными портами и единым локальным бэкендом Xray (`127.0.0.1:8080`)**. При блокировке прямого IP или любого из каналов трафик мгновенно переключается на остальные эшелоны:
+Система объединяет 4 независимых уровня доставки трафика с **разделёнными портами и единым локальным бэкендом Xray (`127.0.0.1:8080`)**. При блокировке прямого IP или любого из каналов трафик мгновенно переключается на остальные эшелоны:
 
 ```mermaid
 flowchart TD
@@ -51,10 +51,9 @@ flowchart TD
 
     subgraph Echelons ["Эшелоны Обходных Путей и Туннелей"]
         E1["1. Cloudflare Worker :443 -> VPS :8080 (CDN Proxy)"]
-        E2["2. Zrok v2 AWS Global Accelerator :443 (Anycast TCP Tunnel)"]
-        E3["3. Tailscale Funnel :8443 (Mesh Anycast Tunnel)"]
-        E4["4. Hysteria 2 UDP via Playit.gg (Anycast UDP Tunnel)"]
-        E5["5. Резервный Reality TCP :25652 (Direct Port)"]
+        E2["2. Tailscale Funnel :8443 (Mesh Anycast Tunnel)"]
+        E3["3. Hysteria 2 UDP via Playit.gg (Anycast UDP Tunnel)"]
+        E4["4. Резервный Reality TCP :25652 (Direct Port)"]
     end
 
     subgraph VPS ["Ваш VPS (Ubuntu 24.04)"]
@@ -64,10 +63,9 @@ flowchart TD
     end
 
     Client -->|Cloudflare Edge:443| E1 --> XrayWS
-    Client -->|AWS Anycast IPv4:443| E2 --> XrayWS
-    Client -->|Tailscale Edge:8443| E3 --> XrayWS
-    Client -->|Playit Anycast IPv4:UDP| E4 --> Hysteria
-    Client -->|Прямой порт :25652| E5 --> XrayDirect
+    Client -->|Tailscale Edge:8443| E2 --> XrayWS
+    Client -->|Playit Anycast IPv4:UDP| E3 --> Hysteria
+    Client -->|Прямой порт :25652| E4 --> XrayDirect
 ```
 
 ### Сводная таблица эшелонов
@@ -75,10 +73,9 @@ flowchart TD
 | Эшелон | Протокол | Внешний порт | Локальный вход VPS | Защита от блокировки | Стоимость | Назначение |
 |---|---|---|---|---|---|---|
 | **1. Cloudflare Worker** | VLESS WS | `:443` (CF CDN) | Xray WS `:8080` (`/vless`) | IP VPS скрыт за сетью Cloudflare | $0 | Обход бана IP через Edge Relay |
-| **2. Zrok v2 AWS Tunnel** | VLESS WS | `:443` (AWS ALB) | Xray WS `127.0.0.1:8080` | Трафик идёт через Amazon Global Accelerator | $0 | Надёжный Anycast TCP резерв |
-| **3. Tailscale Funnel** | VLESS WS | **`:8443`** | Xray WS `127.0.0.1:8080` | Трафик идёт через дата-центры Tailscale | $0 | Белый домен с Let's Encrypt без WireGuard на клиенте |
-| **4. Playit.gg Hysteria** | Hysteria 2 (QUIC) | Playit UDP `:PORT` | Hysteria `:20443` UDP | Обход бана IP и блокировок UDP/NAT | $0 | Звонки (Discord/TG), игры, плохой интернет |
-| **5. Резервный Direct** | VLESS Reality | `:25652` | Xray Reality `:25652` | Маскировка под Sony TLS (`sony.com`) | $0 | Прямой резервный канал |
+| **2. Tailscale Funnel** | VLESS WS | **`:8443`** | Xray WS `127.0.0.1:8080` | Трафик идёт через дата-центры Tailscale | $0 | Белый домен с Let's Encrypt без WireGuard на клиенте |
+| **3. Playit.gg Hysteria** | Hysteria 2 (QUIC) | Playit UDP `:PORT` | Hysteria `:20443` UDP | Обход бана IP и блокировок UDP/NAT | $0 | Звонки (Discord/TG), игры, плохой интернет |
+| **4. Резервный Direct** | VLESS Reality | `:25652` | Xray Reality `:25652` | Маскировка под Sony TLS (`sony.com`) | $0 | Прямой резервный канал |
 
 <img width="2752" height="1536" alt="image" src="https://github.com/user-attachments/assets/3c8e3723-2d3a-4026-8015-5ddd574378d6" />
 
@@ -107,7 +104,7 @@ sudo ./setup_server.sh
 1. Включает TCP BBR и создаёт 1 GB Swap.
 2. Устанавливает **3X-UI** (Xray Core).
 3. Устанавливает **Hysteria 2**, генерирует TLS-сертификат, копирует `config.yaml` и веб-панель `/opt/hysteria-panel/app.py`.
-4. Скачивает **zrok2**, **Playit.gg** и **Tailscale**.
+4. Скачивает **Playit.gg** и **Tailscale**.
 5. Копирует systemd-шаблоны из `configs/systemd/` и настраивает правила `ufw`.
 
 ---
@@ -125,21 +122,8 @@ sudo ./setup_server.sh
 2. Задайте переменные окружения (`Settings -> Variables`): `VPS_HOST` (ваш IPv4 VPS), `VPS_PORT` (`8080`), `WS_PATH` (`/vless`).
 3. На клиенте указывайте `Address`: чистый IPv4 Cloudflare (`104.16.1.1`), `Port`: `443`, `SNI`/`Host`: `<WORKER>.<SUB>.workers.dev`, `Path`: `/vless`.
 
-### Эшелон 3: Zrok v2 AWS Anycast Tunnel (Порт 8080 -> 443)
-- 📖 **Подробная инструкция:** [`docs/TAILSCALE_ZROK_GUIDE.md`](docs/TAILSCALE_ZROK_GUIDE.md)
-1. Зарегистрируйтесь на [zrok.io](https://zrok.io) / [myzrok.io](https://myzrok.io) и активируйте сервер:
-   ```bash
-   zrok2 enable <YOUR_ZROK_TOKEN>
-   sudo systemctl enable --now zrok2-tunnel
-   ```
-2. Узнайте публичный адрес `<ID>.shares.zrok.io` (`journalctl -u zrok2-tunnel -n 30`) и его Anycast IPv4 (через `dig +short <ID>.shares.zrok.io`).
-3. **В клиентах (NekoBox / Hiddify):**
-   - `Address`: Anycast IPv4 AWS (вместо домена, чтобы избежать ошибки IPv6 на Windows), `Port`: `443`, `TLS`: `true`, `ALPN`: `http/1.1`.
-   - `SNI` и `Host`: `<ID>.shares.zrok.io`, `Path`: `/vless`.
-   - Для **Hiddify** обязательно добавьте HTTP-заголовок `"skip_zrok_interstitial": "true"` (иначе браузерный User-Agent Hiddify получит HTML-заглушку `HTTP 200 OK` вместо WebSocket `101`).
-
-### Эшелон 4: Tailscale Funnel (Порт 8080 -> 8443)
-- 📖 **Подробная инструкция:** [`docs/TAILSCALE_ZROK_GUIDE.md`](docs/TAILSCALE_ZROK_GUIDE.md)
+### Эшелон 3: Tailscale Funnel (Порт 8080 -> 8443)
+- 📖 **Подробная инструкция:** [`docs/TAILSCALE_FUNNEL_GUIDE.md`](docs/TAILSCALE_FUNNEL_GUIDE.md)
 1. Зарегистрируйтесь на [tailscale.com](https://tailscale.com), включите **MagicDNS** и **Funnel** в ACL админки.
 2. Авторизуйте VPS и запустите проброс на порт `8443` (не трогая `443`!):
    ```bash
@@ -152,7 +136,7 @@ sudo ./setup_server.sh
    - `Port`: **`8443`**, `TLS`: `true`, `ALPN`: `http/1.1`.
    - `SNI` и `Host`: `<NODE>.<TAILNET>.ts.net`, `Path`: `/vless`.
 
-### Эшелон 5: Hysteria 2 + Playit.gg (Anycast UDP Relay)
+### Эшелон 4: Hysteria 2 + Playit.gg (Anycast UDP Relay)
 - 📖 **Подробная инструкция:** [`docs/PLAYIT_SETUP_GUIDE.md`](docs/PLAYIT_SETUP_GUIDE.md)
 1. Настройте секреты в `/etc/hysteria/config.yaml` и `/etc/systemd/system/hysteria-panel.service`, затем запустите сервисы:
    ```bash
@@ -167,7 +151,7 @@ sudo ./setup_server.sh
 ## ⚠️ Частые ошибки и их решение
 
 1. **`connectex: The requested address is not valid in its context` (`WinSock 10049`) в Windows/NekoBox:**
-   - **Причина:** В вашей сети Windows нет рабочего IPv6, но домены туннелей (`*.ts.net`, `*.shares.zrok.io`, `*.tun.ply.gg`, `*.workers.dev`) отдают `AAAA`-записи IPv6. Настройка «Маршрутизация -> Стратегия IPv4» в NekoBox действует только на сайты *внутри* VPN, а не на подключение к самому серверу.
+   - **Причина:** В вашей сети Windows нет рабочего IPv6, но домены туннелей (`*.ts.net`, `*.tun.ply.gg`, `*.workers.dev`) отдают `AAAA`-записи IPv6. Настройка «Маршрутизация -> Стратегия IPv4» в NekoBox действует только на сайты *внутри* VPN, а не на подключение к самому серверу.
    - **Фикс:** В свойствах профиля в NekoBox переключите **`Domain Strategy` -> `IPv4 Only`** либо впишите в поле `Address` прямой **IPv4-адрес шлюза**, оставив домен в `SNI` и `Host`.
 2. **`bind: address already in use` при запуске Xray на порту 443:**
    - **Причина:** Tailscale Funnel запущен с `--https=443`, заняв `tailscale0:443`.

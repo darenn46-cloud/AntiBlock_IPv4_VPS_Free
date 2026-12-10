@@ -1,6 +1,6 @@
-# 🛰️ Руководство по Tailscale Funnel и Zrok v2
+# 🛰️ Руководство по Tailscale Funnel
 
-Оба туннеля подключаются **к одному общему локальному порту Xray (`127.0.0.1:8080`, VLESS WebSocket `/vless`)** и не требуют отдельного инбаунда на каждого провайдера.
+Funnel подключается **к общему локальному порту Xray (`127.0.0.1:8080`, VLESS WebSocket `/vless`)** и не требует отдельного инбаунда.
 
 ---
 
@@ -40,38 +40,10 @@ sudo tailscale funnel status
 
 ---
 
-## 2. Zrok v2 (AWS Global Accelerator Anycast)
-
-1. Зарегистрируйтесь на [myzrok.io](https://myzrok.io) / [zrok.io](https://zrok.io) и получите Account Token.
-2. Активируйте окружение и запустите службу (`configs/systemd/zrok2-tunnel.service`):
-   ```bash
-   zrok2 enable <YOUR_ZROK_TOKEN>
-   sudo systemctl enable --now zrok2-tunnel
-   journalctl -u zrok2-tunnel -n 30 --no-pager
-   ```
-   В службе используется команда **`zrok2 share public 127.0.0.1:8080 --backend-mode proxy --headless`** (а не устаревший `zrok` и не `--backend-mode web`).
-3. Узнайте выделенный домен вида `<ID>.shares.zrok.io` и его IPv4-адреса Anycast AWS (`dig +short <ID>.shares.zrok.io`, например группы `52.223.x.x` / `35.71.x.x`).
-
-### Нюанс для Hiddify (`HTTP 200 OK` / Interstitial)
-Бесплатный Zrok при обнаружении браузерного `User-Agent` (который отправляет Hiddify) подсовывает HTML-страницу приветствия вместо WebSocket `101`.  
-**Решение:** импортируйте профиль JSON с кастомным заголовком:
-```json
-"headers": {
-  "Host": "<YOUR_ID>.shares.zrok.io",
-  "skip_zrok_interstitial": "true"
-}
-```
-
-### Нюанс для Proxifier
-Балансировщики AWS ALB (`zrok`) и Cloudflare Edge не пропускают прямой метод HTTP `CONNECT` от Proxifier (`400 Bad Request`).  
-**Решение:** запустите NekoBox в фоне **без режима TUN** (поднимется локальный SOCKS5 на `127.0.0.1:2080`) и направьте нужные программы в Proxifier на `127.0.0.1:2080`.
-
----
-
-## 3. Ошибка `connectex: The requested address is not valid in its context` (`WinSock 10049`)
+## 2. Ошибка `connectex: The requested address is not valid in its context` (`WinSock 10049`)
 
 Если в логах NekoBox вы видите попытки подключения на IPv6-адреса вида `[2a00:dd80:...]` или `[2602:fbaf:...]` с ошибкой `WinSock 10049`:
-- **Почему «Маршрутизация -> IPv4» в NekoBox не помогает:** настройки маршрутизации управляют сайтами *внутри* туннеля, а домен **самого прокси-сервера** (`*.ts.net`, `*.shares.zrok.io`, `*.workers.dev`, `*.tun.ply.gg`) ядро резолвит через системный/outbound DNS и при отсутствии IPv6 у провайдера падает.
+- **Почему «Маршрутизация -> IPv4» в NekoBox не помогает:** настройки маршрутизации управляют сайтами *внутри* туннеля, а домен **самого прокси-сервера** (`*.ts.net`, `*.workers.dev`, `*.tun.ply.gg`) ядро резолвит через системный/outbound DNS и при отсутствии IPv6 у провайдера падает.
 - **Решение (любое из двух):**
   1. Выставьте в свойствах профиля / настройках DNS NekoBox **`Domain Strategy = ipv4_only`**.
   2. Либо вставьте в поле **Address** прямой **IPv4-адрес шлюза** (полученный через `nslookup`/`dig`), оставив домен в **SNI** и **Host**!
