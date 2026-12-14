@@ -10,7 +10,7 @@
 > **От автора (by darenN):**  
 > *Данные действия протестированы лично мной, обходы искал с июня 2026 года, данные обходы не нашел в свободных источниках, все решения и победы достиг с помощью бесплатных подписок на ИИ.*
 
-`vpn` • `vps-bypass` • `reverse-proxy` • `reverse-tunnel` • `tunneling` • `vless-reality` • `hysteria2` • `xray-core` • `3x-ui` • `cloudflare-workers` • `cloudflare-tunnel` • `tailscale-funnel` • `playit-gg` • `anycast` • `обход-блокировок` • `бесплатный-vpn` • `туннелирование` • `обратный-прокси`
+`vpn` • `vps-bypass` • `reverse-proxy` • `reverse-tunnel` • `tunneling` • `hysteria2` • `xray-core` • `3x-ui` • `cloudflare-workers` • `cloudflare-tunnel` • `tailscale-funnel` • `playit-gg` • `anycast` • `обход-блокировок` • `бесплатный-vpn` • `туннелирование` • `обратный-прокси`
 
 ---
 
@@ -19,7 +19,7 @@
 Если вы искали решение по любому из этих запросов — этот репозиторий полностью решает вашу проблему:
 
 - **"Заблокировали IP адрес VPS сервера что делать"** — автоматический переход на Anycast CDN / релеи (Cloudflare / Tailscale / Playit).
-- **"Перестал работать Reality / VLESS / Shadowsocks"** — обход сетевых фильтров через WebSocket и обратные туннели.
+- **"Перестал работать VLESS / прокси"** — диагностика WebSocket и обратных туннелей.
 - **"Провайдер заблокировал VPS / подсеть хостинга"** — маскировка за дата-центрами Cloudflare и Tailscale.
 - **"Как сделать свой бесплатный VPN без бана"** — пошаговый подъем с нуля за 15 минут.
 - **"Провайдер глушит UDP / WireGuard / OpenVPN"** — протокол Hysteria 2 через Playit.gg пробивает любые ограничения.
@@ -32,18 +32,18 @@
 <summary><b>Показать полный список ключевых поисковых тегов (SEO Keywords)</b></summary>
 
 ### Поисковые запросы на русском:
-`vpn`, `впн`, `бесплатный vpn`, `свой vpn`, `обход блокировок`, `обход блокировки vps`, `заблокировали vps`, `бан ip vps`, `блокировка ютуб`, `обход блокировки discord`, `дискорд vpn`, `youtube vpn`, `не работает vless`, `reality заблокировали`, `как обойти блокировку vps`, `туннель для vpn`, `обратный прокси`, `бесплатный прокси`, `cloudflare vless worker`, `playit vpn`, `tailscale funnel vpn`, `hysteria 2 настройка`, `3x ui настройка`, `nekobox настройка`, `hiddify настройка`, `прокси для россии`, `любой провайдер`
+`vpn`, `впн`, `бесплатный vpn`, `свой vpn`, `обход блокировок`, `обход блокировки vps`, `заблокировали vps`, `бан ip vps`, `блокировка ютуб`, `обход блокировки discord`, `дискорд vpn`, `youtube vpn`, `не работает vless`, `как обойти блокировку vps`, `туннель для vpn`, `обратный прокси`, `бесплатный прокси`, `cloudflare vless worker`, `playit vpn`, `tailscale funnel vpn`, `hysteria 2 настройка`, `3x ui настройка`, `nekobox настройка`, `hiddify настройка`, `прокси для россии`, `любой провайдер`
 
 ### International / Global English Search Queries:
-`free-vpn`, `vps-ban-bypass`, `unblock-vps`, `free-reverse-proxy`, `free-tunnel`, `vless`, `vless-reality`, `hysteria2`, `xray`, `xray-core`, `3x-ui`, `sing-box`, `nekobox`, `hiddify`, `cloudflare-worker-vless`, `tailscale-funnel-proxy`, `playit-gg-tunnel`, `udp-tunneling`, `quic-proxy`, `shadowsocks-blocked`, `isp-blocking`, `dpi-bypass`
+`free-vpn`, `vps-ban-bypass`, `unblock-vps`, `free-reverse-proxy`, `free-tunnel`, `vless`, `hysteria2`, `xray`, `xray-core`, `3x-ui`, `sing-box`, `nekobox`, `hiddify`, `cloudflare-worker-vless`, `cloudflare-tunnel`, `tailscale-funnel-proxy`, `playit-gg-tunnel`, `udp-tunneling`, `quic-proxy`, `shadowsocks-blocked`, `isp-blocking`, `dpi-bypass`
 
 </details>
 
 ---
 
-## 🚀 Архитектура: 5 каналов доступа
+## 🚀 Архитектура: 4 канала обхода блокировки VPS
 
-Здесь описаны **пять отдельных профилей**, а не автоматическое переключение между ними. Cloudflare Worker и Cloudflare Tunnel направляют WebSocket на Xray `127.0.0.1:8080`. У Tailscale Funnel профили `443`/`8443` ведут на Xray, а отдельный MUX-профиль `:10000` — в `sing-box-mux` `127.0.0.1:8090`. Playit использует Hysteria 2, Reality — прямой Xray inbound. При сбое нужно вручную выбрать другой профиль.
+Здесь перечислены **четыре отдельных канала для доступа к VPS при блокировке его прямого IP**; автоматического переключения между ними нет. Cloudflare Worker и Cloudflare Tunnel направляют WebSocket на Xray `127.0.0.1:8080`. Funnel на `443`/`8443` также ведёт на Xray, а отдельный Tailscale MUX-профиль `:10000` — в `sing-box-mux` `127.0.0.1:8090`. Playit использует Hysteria 2. Прямой Reality на IP VPS исключён из списка обходов: если IP сервера заблокирован, он сам по себе эту блокировку не обходит. При сбое канала нужно вручную выбрать другой профиль.
 
 ```mermaid
 flowchart TD
@@ -54,7 +54,6 @@ flowchart TD
         E2["2. Cloudflare Tunnel Quick Tunnel :443 -> cloudflared"]
         E3["3. Tailscale Funnel :10000 -> sing-box MUX :8090"]
         E4["4. Hysteria 2 UDP via Playit.gg"]
-        E5["5. Резервный Reality TCP :25652"]
     end
 
     subgraph VPS ["Ваш VPS (Ubuntu 24.04)"]
@@ -62,14 +61,12 @@ flowchart TD
         Cloudflared["cloudflared -> Xray WS :8080"]
         SingBoxMux["sing-box MUX (VLESS WS 127.0.0.1:8090 /vless)"]
         Hysteria["Hysteria 2 (:20443 UDP + Panel/Auth :2054)"]
-        XrayDirect["Xray Core (Reality TCP :25652)"]
     end
 
     Client -->|Worker hostname:443| E1 --> XrayWS
     Client -->|Quick Tunnel hostname:443| E2 --> Cloudflared --> XrayWS
     Client -->|Tailscale Edge:10000| E3 --> SingBoxMux
     Client -->|Playit Anycast IPv4:UDP| E4 --> Hysteria
-    Client -->|Прямой порт :25652| E5 --> XrayDirect
 ```
 
 ### Сводная таблица каналов
@@ -80,7 +77,6 @@ flowchart TD
 | **2** | Cloudflare Tunnel (Quick Tunnel) | VLESS WS через `cloudflared` | `:443` (временный `*.trycloudflare.com`) | `cloudflared` → Xray WS `127.0.0.1:8080` | Случайный hostname меняется при рестарте; см. [гайд](docs/CLOUDFLARE_TUNNEL_GUIDE.md) |
 | **3** | Tailscale Funnel + MUX | VLESS WS + MUX (`smux`) | `:10000` | sing-box MUX `127.0.0.1:8090` | Включить Multiplex в профиле NekoBox; см. [гайд](docs/TAILSCALE_FUNNEL_GUIDE.md) |
 | **4** | Playit.gg Hysteria | Hysteria 2 (QUIC) | Playit UDP `:PORT` | Hysteria `:20443` UDP | Отдельный UDP-канал |
-| **5** | Резервный Direct | VLESS Reality | `:25652` | Xray Reality `:25652` | Прямой канал к VPS |
 
 <img width="2752" height="1536" alt="image" src="https://github.com/user-attachments/assets/3c8e3723-2d3a-4026-8015-5ddd574378d6" />
 
@@ -111,10 +107,10 @@ sudo ./setup_server.sh
 
 ## ⚙️ Пошаговая настройка каждого эшелона
 
-### Эшелон 5: Запасной прямой канал Reality (Порт 25652)
-- Откройте панель 3X-UI (`https://<YOUR_VPS_IP>:2053`) и импортируйте схему из [`configs/3x-ui-inbounds-template.json`](configs/3x-ui-inbounds-template.json).
-- **Inbound #1 (`inbound-25652-reality`):** прямой VLESS Reality на порту `25652` (маскировка `sony.com:443`, `flow: ""` пусто для совместимости со всеми клиентами). Используется как прямой канал, если провайдер не глушит подсеть хостинга.
-- **Inbound #2 (`inbound-8080-ws`):** Port `8080`, Protocol `VLESS`, Network `ws`, Path `/vless`, Security `none` — локальный HTTP/WebSocket backend для Cloudflare Worker, Cloudflare Tunnel и Funnel на `443`/`8443`.
+### Общий Xray WebSocket backend для каналов обхода
+- В 3X-UI используется **Inbound `inbound-8080-ws`**: Port `8080`, Protocol `VLESS`, Network `ws`, Path `/vless`, Security `none`.
+- Он принимает Cloudflare Worker, Cloudflare Tunnel и обычный Tailscale Funnel на `443`/`8443`. Отдельный Tailscale MUX-профиль `:10000` направлен на `sing-box-mux` `127.0.0.1:8090`, а не на этот inbound.
+- Прямой VPN-inbound Reality не относится к обходу блокировки IP VPS и в список эшелонов не включён.
 
 ### Эшелон 1: Cloudflare Worker + VLESS WS (Порт 8080)
 - 📖 **Подробная инструкция:** [`docs/CLOUDFLARE_WORKER_GUIDE.md`](docs/CLOUDFLARE_WORKER_GUIDE.md)
@@ -154,7 +150,7 @@ sudo ./setup_server.sh
    - **Фикс:** В свойствах профиля в NekoBox переключите **`Domain Strategy` -> `IPv4 Only`** либо впишите в поле `Address` прямой **IPv4-адрес шлюза**, оставив домен в `SNI` и `Host`.
 2. **`bind: address already in use` при запуске Xray на порту 443:**
    - **Причина:** Tailscale Funnel запущен с `--https=443`, заняв `tailscale0:443`.
-   - **Фикс:** Переведите Tailscale Funnel на `--https=8443` (`sudo tailscale funnel reset && sudo tailscale funnel --bg --https=8443 http://127.0.0.1:8080`), либо явно пропишите IP сетевого интерфейса VPS в поле `Listen` инбаунда `443` в 3X-UI.
+   - **Фикс:** Если порт `443` занят другим локальным сервисом, переведите Tailscale Funnel на `--https=8443` (`sudo tailscale funnel reset && sudo tailscale funnel --bg --https=8443 http://127.0.0.1:8080`).
 
 ---
 
