@@ -10,7 +10,7 @@
 > **От автора (by darenN):**  
 > *Данные действия протестированы лично мной, обходы искал с июня 2026 года, данные обходы не нашел в свободных источниках, все решения и победы достиг с помощью бесплатных подписок на ИИ.*
 
-`vpn` • `vps-bypass` • `reverse-proxy` • `reverse-tunnel` • `tunneling` • `vless-reality` • `hysteria2` • `xray-core` • `3x-ui` • `cloudflare-workers` • `tailscale-funnel` • `playit-gg` • `anycast` • `обход-блокировок` • `бесплатный-vpn` • `туннелирование` • `обратный-прокси`
+`vpn` • `vps-bypass` • `reverse-proxy` • `reverse-tunnel` • `tunneling` • `vless-reality` • `hysteria2` • `xray-core` • `3x-ui` • `cloudflare-workers` • `cloudflare-tunnel` • `tailscale-funnel` • `playit-gg` • `anycast` • `обход-блокировок` • `бесплатный-vpn` • `туннелирование` • `обратный-прокси`
 
 ---
 
@@ -41,42 +41,46 @@
 
 ---
 
-## 🚀 Архитектура: 4 Эшелона Доступа (без конфликтов портов)
+## 🚀 Архитектура: 5 каналов доступа
 
-Система объединяет 4 независимых уровня доставки трафика с **разделёнными портами и единым локальным бэкендом Xray (`127.0.0.1:8080`)**. При блокировке прямого IP или любого из каналов трафик мгновенно переключается на остальные эшелоны:
+Здесь описаны **пять отдельных профилей**, а не автоматическое переключение между ними. Cloudflare Worker и Cloudflare Tunnel направляют WebSocket на Xray `127.0.0.1:8080`. У Tailscale Funnel профили `443`/`8443` ведут на Xray, а отдельный MUX-профиль `:10000` — в `sing-box-mux` `127.0.0.1:8090`. Playit использует Hysteria 2, Reality — прямой Xray inbound. При сбое нужно вручную выбрать другой профиль.
 
 ```mermaid
 flowchart TD
-    Client["Клиент (NekoBox / Hiddify / v2rayN)"]
+    Client["Клиент (NekoBox / v2rayN)"]
 
-    subgraph Echelons ["Эшелоны Обходных Путей и Туннелей"]
-        E1["1. Cloudflare Worker :443 -> VPS :8080 (CDN Proxy)"]
-        E2["2. Tailscale Funnel :10000 -> sing-box MUX :8090"]
-        E3["3. Hysteria 2 UDP via Playit.gg (Anycast UDP Tunnel)"]
-        E4["4. Резервный Reality TCP :25652 (Direct Port)"]
+    subgraph Echelons ["Каналы доступа и туннели"]
+        E1["1. Cloudflare Worker :443 -> VPS :8080"]
+        E2["2. Cloudflare Tunnel Quick Tunnel :443 -> cloudflared"]
+        E3["3. Tailscale Funnel :10000 -> sing-box MUX :8090"]
+        E4["4. Hysteria 2 UDP via Playit.gg"]
+        E5["5. Резервный Reality TCP :25652"]
     end
 
     subgraph VPS ["Ваш VPS (Ubuntu 24.04)"]
         XrayWS["Xray Core (VLESS WS 127.0.0.1:8080 /vless)"]
+        Cloudflared["cloudflared -> Xray WS :8080"]
         SingBoxMux["sing-box MUX (VLESS WS 127.0.0.1:8090 /vless)"]
         Hysteria["Hysteria 2 (:20443 UDP + Panel/Auth :2054)"]
         XrayDirect["Xray Core (Reality TCP :25652)"]
     end
 
-    Client -->|Cloudflare Edge:443| E1 --> XrayWS
-    Client -->|Tailscale Edge:10000| E2 --> SingBoxMux
-    Client -->|Playit Anycast IPv4:UDP| E3 --> Hysteria
-    Client -->|Прямой порт :25652| E4 --> XrayDirect
+    Client -->|Worker hostname:443| E1 --> XrayWS
+    Client -->|Quick Tunnel hostname:443| E2 --> Cloudflared --> XrayWS
+    Client -->|Tailscale Edge:10000| E3 --> SingBoxMux
+    Client -->|Playit Anycast IPv4:UDP| E4 --> Hysteria
+    Client -->|Прямой порт :25652| E5 --> XrayDirect
 ```
 
-### Сводная таблица эшелонов
+### Сводная таблица каналов
 
-| Эшелон | Протокол | Внешний порт | Локальный вход VPS | Защита от блокировки | Стоимость | Назначение |
-|---|---|---|---|---|---|---|
-| **1. Cloudflare Worker** | VLESS WS | `:443` (CF CDN) | Xray WS `:8080` (`/vless`) | IP VPS скрыт за сетью Cloudflare | $0 | Обход бана IP через Edge Relay |
-| **2. Tailscale Funnel + MUX** | VLESS WS + MUX (`smux`) | **`:10000`** | sing-box MUX `127.0.0.1:8090` | Трафик идёт через Funnel; MUX объединяет клиентские потоки | $0 | Проверенный на этой VPS профиль NekoBox с включённым Multiplex |
-| **3. Playit.gg Hysteria** | Hysteria 2 (QUIC) | Playit UDP `:PORT` | Hysteria `:20443` UDP | Обход бана IP и блокировок UDP/NAT | $0 | Звонки (Discord/TG), игры, плохой интернет |
-| **4. Резервный Direct** | VLESS Reality | `:25652` | Xray Reality `:25652` | Маскировка под Sony TLS (`sony.com`) | $0 | Прямой резервный канал |
+| № | Канал | Протокол | Внешний порт | Локальный вход VPS | Особенности |
+|---|---|---|---|---|---|
+| **1** | Cloudflare Worker | VLESS WS | `:443` (Cloudflare) | Xray WS `:8080` (`/vless`) | Worker hostname; отдельная схема от cloudflared |
+| **2** | Cloudflare Tunnel (Quick Tunnel) | VLESS WS через `cloudflared` | `:443` (временный `*.trycloudflare.com`) | `cloudflared` → Xray WS `127.0.0.1:8080` | Случайный hostname меняется при рестарте; см. [гайд](docs/CLOUDFLARE_TUNNEL_GUIDE.md) |
+| **3** | Tailscale Funnel + MUX | VLESS WS + MUX (`smux`) | `:10000` | sing-box MUX `127.0.0.1:8090` | Включить Multiplex в профиле NekoBox; см. [гайд](docs/TAILSCALE_FUNNEL_GUIDE.md) |
+| **4** | Playit.gg Hysteria | Hysteria 2 (QUIC) | Playit UDP `:PORT` | Hysteria `:20443` UDP | Отдельный UDP-канал |
+| **5** | Резервный Direct | VLESS Reality | `:25652` | Xray Reality `:25652` | Прямой канал к VPS |
 
 <img width="2752" height="1536" alt="image" src="https://github.com/user-attachments/assets/3c8e3723-2d3a-4026-8015-5ddd574378d6" />
 
@@ -107,16 +111,22 @@ sudo ./setup_server.sh
 
 ## ⚙️ Пошаговая настройка каждого эшелона
 
-### Эшелон 1: Запасной прямой канал Reality (Порт 25652)
+### Эшелон 5: Запасной прямой канал Reality (Порт 25652)
 - Откройте панель 3X-UI (`https://<YOUR_VPS_IP>:2053`) и импортируйте схему из [`configs/3x-ui-inbounds-template.json`](configs/3x-ui-inbounds-template.json).
 - **Inbound #1 (`inbound-25652-reality`):** прямой VLESS Reality на порту `25652` (маскировка `sony.com:443`, `flow: ""` пусто для совместимости со всеми клиентами). Используется как прямой канал, если провайдер не глушит подсеть хостинга.
-- **Inbound #2 (`inbound-8080-ws`):** Port `8080`, Protocol `VLESS`, Network `ws`, Path `/vless`, Security `none` — единый локальный бэкенд для всех внешних обратных туннелей (Эшелоны 2, 3 и 4).
+- **Inbound #2 (`inbound-8080-ws`):** Port `8080`, Protocol `VLESS`, Network `ws`, Path `/vless`, Security `none` — локальный HTTP/WebSocket backend для Cloudflare Worker, Cloudflare Tunnel и Funnel на `443`/`8443`.
 
-### Эшелон 2: Cloudflare Worker + VLESS WS (Порт 8080)
+### Эшелон 1: Cloudflare Worker + VLESS WS (Порт 8080)
 - 📖 **Подробная инструкция:** [`docs/CLOUDFLARE_WORKER_GUIDE.md`](docs/CLOUDFLARE_WORKER_GUIDE.md)
-1. В Cloudflare создайте Worker с рабочим кодом из [`configs/cloudflare-worker.js`](configs/cloudflare-worker.js) *(использует нативный `cloudflare:sockets` для прямого WebSocket-моста к вашему VPS без стороннего домена)*.
-2. Задайте переменные окружения (`Settings -> Variables`): `VPS_HOST` (ваш IPv4 VPS), `VPS_PORT` (`8080`), `WS_PATH` (`/vless`).
-3. На клиенте указывайте `Address`: чистый IPv4 Cloudflare (`104.16.1.1`), `Port`: `443`, `SNI`/`Host`: `<WORKER>.<SUB>.workers.dev`, `Path`: `/vless`.
+1. В Cloudflare создайте Worker с рабочим кодом из [`configs/cloudflare-worker.js`](configs/cloudflare-worker.js) *(использует нативный `cloudflare:sockets` для WebSocket-моста к VPS)*.
+2. Задайте переменные окружения (`Settings -> Variables`): `VPS_HOST` (IPv4 VPS), `VPS_PORT` (`8080`), `WS_PATH` (`/vless`).
+3. На клиенте указывайте Cloudflare Worker hostname, порт `443`, `SNI`/`Host` — hostname Worker, путь `/vless`.
+
+### Эшелон 2: Cloudflare Tunnel (cloudflared Quick Tunnel)
+- 📖 **Подробная инструкция и профиль NekoBox:** [`docs/CLOUDFLARE_TUNNEL_GUIDE.md`](docs/CLOUDFLARE_TUNNEL_GUIDE.md)
+- На описанной VPS `cloudflared.service` направляет временный Quick Tunnel hostname `*.trycloudflare.com` на Xray WS `http://127.0.0.1:8080` (`/vless`). Это не Worker и не Tailscale Funnel.
+- Quick Tunnel hostname меняется после рестарта `cloudflared`; перед подключением обновите hostname в `Address`/`SNI`/`Host` профиля NekoBox. Не публикуйте UUID или Tunnel Token.
+- Это описывает ранее развёрнутый сервис; `scripts/setup_server.sh` не устанавливает cloudflared и не создаёт Quick Tunnel.
 
 ### Эшелон 3: Tailscale Funnel + MUX для NekoBox
 - 📖 **Подробная инструкция:** [`docs/TAILSCALE_FUNNEL_GUIDE.md`](docs/TAILSCALE_FUNNEL_GUIDE.md)
