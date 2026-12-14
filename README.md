@@ -51,19 +51,20 @@ flowchart TD
 
     subgraph Echelons ["Эшелоны Обходных Путей и Туннелей"]
         E1["1. Cloudflare Worker :443 -> VPS :8080 (CDN Proxy)"]
-        E2["2. Tailscale Funnel :8443 (Mesh Anycast Tunnel)"]
+        E2["2. Tailscale Funnel :10000 -> sing-box MUX :8090"]
         E3["3. Hysteria 2 UDP via Playit.gg (Anycast UDP Tunnel)"]
         E4["4. Резервный Reality TCP :25652 (Direct Port)"]
     end
 
     subgraph VPS ["Ваш VPS (Ubuntu 24.04)"]
         XrayWS["Xray Core (VLESS WS 127.0.0.1:8080 /vless)"]
+        SingBoxMux["sing-box MUX (VLESS WS 127.0.0.1:8090 /vless)"]
         Hysteria["Hysteria 2 (:20443 UDP + Panel/Auth :2054)"]
         XrayDirect["Xray Core (Reality TCP :25652)"]
     end
 
     Client -->|Cloudflare Edge:443| E1 --> XrayWS
-    Client -->|Tailscale Edge:8443| E2 --> XrayWS
+    Client -->|Tailscale Edge:10000| E2 --> SingBoxMux
     Client -->|Playit Anycast IPv4:UDP| E3 --> Hysteria
     Client -->|Прямой порт :25652| E4 --> XrayDirect
 ```
@@ -73,19 +74,14 @@ flowchart TD
 | Эшелон | Протокол | Внешний порт | Локальный вход VPS | Защита от блокировки | Стоимость | Назначение |
 |---|---|---|---|---|---|---|
 | **1. Cloudflare Worker** | VLESS WS | `:443` (CF CDN) | Xray WS `:8080` (`/vless`) | IP VPS скрыт за сетью Cloudflare | $0 | Обход бана IP через Edge Relay |
-| **2. Tailscale Funnel** | VLESS WS | **`:8443`** | Xray WS `127.0.0.1:8080` | Трафик идёт через дата-центры Tailscale | $0 | Белый домен с Let's Encrypt без WireGuard на клиенте |
+| **2. Tailscale Funnel + MUX** | VLESS WS + MUX (`smux`) | **`:10000`** | sing-box MUX `127.0.0.1:8090` | Трафик идёт через Funnel; MUX объединяет клиентские потоки | $0 | Проверенный на этой VPS профиль NekoBox с включённым Multiplex |
 | **3. Playit.gg Hysteria** | Hysteria 2 (QUIC) | Playit UDP `:PORT` | Hysteria `:20443` UDP | Обход бана IP и блокировок UDP/NAT | $0 | Звонки (Discord/TG), игры, плохой интернет |
 | **4. Резервный Direct** | VLESS Reality | `:25652` | Xray Reality `:25652` | Маскировка под Sony TLS (`sony.com`) | $0 | Прямой резервный канал |
 
 <img width="2752" height="1536" alt="image" src="https://github.com/user-attachments/assets/3c8e3723-2d3a-4026-8015-5ddd574378d6" />
 
 > [!TIP]
-> **Особенности портов Tailscale Funnel (`8443` vs `443`):**  
-> Tailscale Funnel официально поддерживает внешние порты: **`443`**, **`8443`** и **`10000`**.  
-> - Если порт `443` на сервере уже занят другим веб-сервером или службой, Tailscale Funnel запускается на официальном альтернативном порту **`8443`**:  
->   `tailscale funnel --bg --https=8443 http://127.0.0.1:8080`  
-> - Это позволяет туннелю работать полностью параллельно с остальными сервисами на VPS без конфликта сетевых сокетов (`bind: address already in use`).  
-> - В клиентском профиле (NekoBox / Hiddify) при этом просто указывается порт **`8443`** и адрес шлюза Tailscale. В отличие от прямого подключения к заблокированному IP VPS, туннель выходит через белые Anycast-сервера Tailscale, где трафик не блокируется.
+> **Не путайте Funnel-порты:** на описанной VPS обычные Funnel-профили `443` и `8443` направлены на Xray `127.0.0.1:8080`. Для отдельного профиля с мультиплексированием NekoBox используется Funnel `:10000` → `127.0.0.1:8090` (`sing-box-mux`). В этом профиле включите Multiplex в NekoBox; подробности и ограничения — в [`docs/TAILSCALE_FUNNEL_GUIDE.md`](docs/TAILSCALE_FUNNEL_GUIDE.md). Изменение MUX-профиля не требует перенастраивать остальные туннели.
 
 ---
 
@@ -122,19 +118,12 @@ sudo ./setup_server.sh
 2. Задайте переменные окружения (`Settings -> Variables`): `VPS_HOST` (ваш IPv4 VPS), `VPS_PORT` (`8080`), `WS_PATH` (`/vless`).
 3. На клиенте указывайте `Address`: чистый IPv4 Cloudflare (`104.16.1.1`), `Port`: `443`, `SNI`/`Host`: `<WORKER>.<SUB>.workers.dev`, `Path`: `/vless`.
 
-### Эшелон 3: Tailscale Funnel (Порт 8080 -> 8443)
+### Эшелон 3: Tailscale Funnel + MUX для NekoBox
 - 📖 **Подробная инструкция:** [`docs/TAILSCALE_FUNNEL_GUIDE.md`](docs/TAILSCALE_FUNNEL_GUIDE.md)
-1. Зарегистрируйтесь на [tailscale.com](https://tailscale.com), включите **MagicDNS** и **Funnel** в ACL админки.
-2. Авторизуйте VPS и запустите проброс на порт `8443` (не трогая `443`!):
-   ```bash
-   sudo tailscale up --authkey=<YOUR_TAILSCALE_KEY>
-   sudo tailscale funnel --bg --https=8443 http://127.0.0.1:8080
-   ```
-   *(Не используйте синтаксис `tcp://` — для WebSocket Xray требуется HTTP-проксирование на `http://127.0.0.1:8080`!)*
-3. **На клиенте (NekoBox):**
-   - `Address`: **Anycast IPv4** вашего нода (`dig +short <NODE>.<TAILNET>.ts.net`, например из подсети `185.40.234.x`) — либо домен `<NODE>.<TAILNET>.ts.net` при **Domain Strategy = `ipv4_only`**.
-   - `Port`: **`8443`**, `TLS`: `true`, `ALPN`: `http/1.1`.
-   - `SNI` и `Host`: `<NODE>.<TAILNET>.ts.net`, `Path`: `/vless`.
+- **Проверенный профиль MUX:** внешний порт `10000` → Funnel → `http://127.0.0.1:8090` → отдельный `sing-box-mux.service` (VLESS WebSocket `/vless`, `smux`). В настройках этого профиля NekoBox включите **Multiplex**.
+- На той же VPS Funnel `443` и `8443` остаются направлены на обычный Xray WS `127.0.0.1:8080`. Это отдельные профили; не включайте MUX для них без изменения backend.
+- UUID должен быть добавлен и в Xray/3x-ui, и в клиентский список MUX-сервиса. Реальные UUID и ключи доступа не публикуйте.
+- Это описание фактически развёрнутой конфигурации VPS; скрипт `scripts/setup_server.sh` не устанавливает и не восстанавливает отдельный MUX-сервис автоматически.
 
 ### Эшелон 4: Hysteria 2 + Playit.gg (Anycast UDP Relay)
 - 📖 **Подробная инструкция:** [`docs/PLAYIT_SETUP_GUIDE.md`](docs/PLAYIT_SETUP_GUIDE.md)
