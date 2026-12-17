@@ -81,7 +81,7 @@ flowchart TD
 <img width="2752" height="1536" alt="image" src="https://github.com/user-attachments/assets/3c8e3723-2d3a-4026-8015-5ddd574378d6" />
 
 > [!TIP]
-> **Не путайте Funnel-порты:** на описанной VPS обычные Funnel-профили `443` и `8443` направлены на Xray `127.0.0.1:8080`. Для отдельного профиля с мультиплексированием NekoBox используется Funnel `:10000` → `127.0.0.1:8090` (`sing-box-mux`). В этом профиле включите Multiplex в NekoBox; подробности и ограничения — в [`docs/TAILSCALE_FUNNEL_GUIDE.md`](docs/TAILSCALE_FUNNEL_GUIDE.md). Изменение MUX-профиля не требует перенастраивать остальные туннели.
+> **Tailscale: использовать только Funnel mux `:10000`.** Профили `:443` и `:8443` без mux на этой схеме не рабочие для раздачи (обрывы edge). Рабочий путь: `:10000` → `127.0.0.1:8090` (`sing-box-mux`), в NekoBox включён Multiplex (`smux`). Подробности — в [`docs/TAILSCALE_FUNNEL_GUIDE.md`](docs/TAILSCALE_FUNNEL_GUIDE.md).
 
 ---
 
